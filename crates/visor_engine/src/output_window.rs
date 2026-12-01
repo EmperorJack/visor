@@ -7,19 +7,19 @@ use uuid::Uuid;
 use crate::wgpu::{handle::WgpuHandle, surface_presenter::SurfacePresenter};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct DisplayId(pub Uuid);
+pub struct OutputWindowId(pub Uuid);
 
 #[derive(Debug)]
-pub struct Display {
-    id: DisplayId,
+pub struct OutputWindow {
+    id: OutputWindowId,
     window: Arc<Window>,
     surface_presenter: SurfacePresenter,
 }
 
-impl Display {
+impl OutputWindow {
     pub(crate) async fn new(
         wgpu_handle: Arc<WgpuHandle>,
-        id: DisplayId,
+        id: OutputWindowId,
         window: Arc<Window>,
     ) -> Self {
         let size = window.inner_size();
@@ -34,7 +34,7 @@ impl Display {
         }
     }
 
-    pub fn id(&self) -> &DisplayId {
+    pub fn id(&self) -> &OutputWindowId {
         &self.id
     }
 
@@ -50,11 +50,11 @@ impl Display {
         self.surface_presenter.set_source_texture(texture_view);
     }
 
-    pub(crate) fn render(&mut self) {
+    pub(crate) fn present(&mut self) {
         match self.surface_presenter.present() {
             Ok(()) => {}
             Err(nannou::wgpu::SurfaceError::Lost) => {
-                log::error!("Surface error: display surface texture lost!");
+                log::error!("Surface error: output window surface texture lost!");
 
                 let size = self.window.inner_size();
                 self.surface_presenter.reconfigure(size.width, size.height);

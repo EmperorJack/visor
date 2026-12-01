@@ -13,8 +13,8 @@ use tokio::{
 };
 
 use crate::{
-    display::{Display, DisplayId},
-    display_manager::DisplayManager,
+    output_window::{OutputWindow, OutputWindowId},
+    output_window_manager::OutputWindowManager,
     plugin::{LoadedPlugin, Plugin, load_plugin},
     sketch::{Sketch, SketchId},
     sketch_runtime::init_startup_snapshot,
@@ -36,7 +36,7 @@ pub struct Engine {
     sketch_store_buffer: HashMap<SketchId, SketchStore>,
     sketch_update_receivers: Vec<oneshot::Receiver<SketchUpdateResult>>,
     render_textures: IndexMap<RenderTextureId, RenderTexture>,
-    display_manager: DisplayManager,
+    output_window_manager: OutputWindowManager,
     wgpu_handle: Arc<WgpuHandle>,
 }
 
@@ -121,7 +121,7 @@ impl Engine {
             queue: wgpu_queue,
         });
 
-        let display_manager = DisplayManager::new();
+        let output_window_manager = OutputWindowManager::new();
 
         let mut engine = Engine {
             _runtime: runtime,
@@ -130,7 +130,7 @@ impl Engine {
             sketch_store_buffer: Default::default(),
             sketch_update_receivers: Default::default(),
             render_textures: Default::default(),
-            display_manager,
+            output_window_manager,
             wgpu_handle,
         };
 
@@ -215,7 +215,7 @@ impl Engine {
 
         self.wgpu_handle.queue.submit(Some(encoder.finish()));
 
-        self.display_manager.render();
+        self.output_window_manager.present();
 
         self.ensure_sketches_built();
 
@@ -326,24 +326,26 @@ impl Engine {
         self.render_textures.shift_remove(id);
     }
 
-    pub fn manage_display(&mut self, display: Display) -> &Display {
-        self.display_manager.manage_display(display)
+    pub fn manage_output_window(&mut self, output_window: OutputWindow) -> &OutputWindow {
+        self.output_window_manager
+            .manage_output_window(output_window)
     }
 
-    pub fn displays(&self) -> &HashMap<DisplayId, Display> {
-        self.display_manager.displays()
+    pub fn output_windows(&self) -> &HashMap<OutputWindowId, OutputWindow> {
+        self.output_window_manager.output_windows()
     }
 
-    pub fn displays_mut(&mut self) -> &mut HashMap<DisplayId, Display> {
-        self.display_manager.displays_mut()
+    pub fn output_windows_mut(&mut self) -> &mut HashMap<OutputWindowId, OutputWindow> {
+        self.output_window_manager.output_windows_mut()
     }
 
-    pub fn display_id_for_window_id(&self, window_id: &WindowId) -> &DisplayId {
-        self.display_manager.display_id_for_window_id(window_id)
+    pub fn output_window_id_for_window_id(&self, window_id: &WindowId) -> &OutputWindowId {
+        self.output_window_manager
+            .output_window_id_for_window_id(window_id)
     }
 
-    pub fn remove_display(&mut self, id: &DisplayId) {
-        self.display_manager.remove_display(id)
+    pub fn remove_output_window(&mut self, id: &OutputWindowId) {
+        self.output_window_manager.remove_output_window(id)
     }
 
     pub(crate) fn plugins() -> &'static Vec<LoadedPlugin> {

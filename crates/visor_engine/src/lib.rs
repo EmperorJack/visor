@@ -1,9 +1,9 @@
-mod display;
-mod display_builder;
-mod display_manager;
 mod draw;
 mod engine;
 mod engine_builder;
+mod output_window;
+mod output_window_builder;
+mod output_window_manager;
 mod plugin;
 mod sketch;
 mod sketch_builder;
@@ -13,11 +13,11 @@ mod sketch_worker;
 mod store;
 mod wgpu;
 
-pub use display::{Display, DisplayId};
-pub use display_builder::DisplayBuilder;
 pub use draw::Draw;
 pub use engine::Engine;
 pub use engine_builder::EngineBuilder;
+pub use output_window::{OutputWindow, OutputWindowId};
+pub use output_window_builder::OutputWindowBuilder;
 pub use plugin::{AccessSketchStore, Plugin};
 pub use sketch::SketchId;
 pub use sketch_builder::SketchBuilder;

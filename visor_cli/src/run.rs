@@ -11,7 +11,7 @@ use tao::{
     window::WindowBuilder,
 };
 use visor_core::{
-    DisplayBuilder, EngineBuilder, RenderTextureBuilder, SketchBuilder, core_plugins,
+    EngineBuilder, OutputWindowBuilder, RenderTextureBuilder, SketchBuilder, core_plugins,
 };
 
 #[derive(Parser)]
@@ -19,10 +19,10 @@ pub(crate) struct RunArgs {
     #[arg(help = "Path to a Visor sketch file e.g: ~/visor/sketch.ts")]
     sketch_file_path: PathBuf,
 
-    #[arg(help = "Display width in pixels")]
+    #[arg(help = "Output window width in pixels")]
     width: Option<u32>,
 
-    #[arg(help = "Display height in pixels")]
+    #[arg(help = "Output window height in pixels")]
     height: Option<u32>,
 
     #[arg(
@@ -100,19 +100,19 @@ pub(crate) fn run_sketch(args: RunArgs, plugins: Option<Vec<PathBuf>>) -> Result
     sketch.set_target_render_texture_id(Some(&render_texture_id));
 
     let window = WindowBuilder::new()
-        .with_title("Display")
+        .with_title("Output Window")
         .with_inner_size(tao::dpi::PhysicalSize::new(width, height))
         .build(&event_loop)
-        .expect("Unexpected: could not build display window");
+        .expect("Unexpected: could not build output window");
 
-    let display_id = *DisplayBuilder::new(Arc::new(window))
+    let output_window_id = *OutputWindowBuilder::new(Arc::new(window))
         .build(&mut engine)
         .id();
 
     engine
-        .displays_mut()
-        .get_mut(&display_id)
-        .expect("Unexpected: could not find display")
+        .output_windows_mut()
+        .get_mut(&output_window_id)
+        .expect("Unexpected: could not find output window")
         .set_source_texture(Some(&render_texture_view));
 
     let mut just_recompiled = true;
@@ -156,13 +156,13 @@ pub(crate) fn run_sketch(args: RunArgs, plugins: Option<Vec<PathBuf>>) -> Result
                 window_id, event, ..
             } => match event {
                 WindowEvent::CloseRequested => {
-                    let display_id = *engine.display_id_for_window_id(&window_id);
+                    let output_window_id = *engine.output_window_id_for_window_id(&window_id);
 
-                    engine.remove_display(&display_id);
+                    engine.remove_output_window(&output_window_id);
                 }
 
                 WindowEvent::Destroyed => {
-                    if engine.displays().is_empty() {
+                    if engine.output_windows().is_empty() {
                         std::process::exit(0)
                     }
                 }
@@ -172,7 +172,7 @@ pub(crate) fn run_sketch(args: RunArgs, plugins: Option<Vec<PathBuf>>) -> Result
                         return;
                     }
 
-                    let display_id = *engine.display_id_for_window_id(&window_id);
+                    let output_window_id = *engine.output_window_id_for_window_id(&window_id);
 
                     engine
                         .sketches_mut()
@@ -189,19 +189,19 @@ pub(crate) fn run_sketch(args: RunArgs, plugins: Option<Vec<PathBuf>>) -> Result
 
                     let render_texture_view = render_texture.texture_view().clone();
 
-                    let display = engine
-                        .displays_mut()
-                        .get_mut(&display_id)
+                    let output_window = engine
+                        .output_windows_mut()
+                        .get_mut(&output_window_id)
                         .unwrap_or_else(|| {
                             panic!(
-                                "Unexpected: could not find display with id {}",
-                                display_id.0
+                                "Unexpected: could not find output window with id {}",
+                                output_window_id.0
                             )
                         });
 
-                    display.resize_surface(size);
+                    output_window.resize_surface(size);
 
-                    display.set_source_texture(Some(&render_texture_view));
+                    output_window.set_source_texture(Some(&render_texture_view));
                 }
                 _ => {}
             },
