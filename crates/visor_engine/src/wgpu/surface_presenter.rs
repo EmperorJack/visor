@@ -8,7 +8,7 @@ use tao::rwh_06;
 use crate::wgpu::handle::WgpuHandle;
 
 #[derive(Debug)]
-pub struct WgpuDisplay {
+pub struct SurfacePresenter {
     surface: nannou::wgpu::Surface<'static>,
     surface_format: nannou::wgpu::TextureFormat,
     surface_config: nannou::wgpu::SurfaceConfiguration,
@@ -17,7 +17,7 @@ pub struct WgpuDisplay {
     wgpu_handle: Arc<WgpuHandle>,
 }
 
-impl WgpuDisplay {
+impl SurfacePresenter {
     pub async fn new<W>(wgpu: Arc<WgpuHandle>, window: W, width: u32, height: u32) -> Self
     where
         W: rwh_06::HasWindowHandle + rwh_06::HasDisplayHandle + Send + Sync + 'static,
@@ -127,7 +127,7 @@ impl WgpuDisplay {
         self.source_texture_id = texture_view_id;
     }
 
-    pub fn render(&self) -> Result<(), nannou::wgpu::SurfaceError> {
+    pub fn present(&self) -> Result<(), nannou::wgpu::SurfaceError> {
         if self.surface_config.width == 0 || self.surface_config.height == 0 {
             return Ok(());
         }
@@ -136,7 +136,7 @@ impl WgpuDisplay {
             return self.surface.get_current_texture().map(|surface_texture| {
                 let mut encoder = self.wgpu_handle.device.create_command_encoder(
                     &nannou::wgpu::CommandEncoderDescriptor {
-                        label: Some("Display surface texture render encoder"),
+                        label: Some("Surface presentation encoder"),
                     },
                 );
 

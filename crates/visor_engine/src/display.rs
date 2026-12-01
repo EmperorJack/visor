@@ -4,7 +4,7 @@ use nannou::wgpu::TextureView;
 use tao::{dpi::PhysicalSize, window::Window};
 use uuid::Uuid;
 
-use crate::wgpu::{display::WgpuDisplay, handle::WgpuHandle};
+use crate::wgpu::{handle::WgpuHandle, surface_presenter::SurfacePresenter};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct DisplayId(pub Uuid);
@@ -13,7 +13,7 @@ pub struct DisplayId(pub Uuid);
 pub struct Display {
     id: DisplayId,
     window: Arc<Window>,
-    wgpu_display: WgpuDisplay,
+    surface_presenter: SurfacePresenter,
 }
 
 impl Display {
@@ -24,13 +24,13 @@ impl Display {
     ) -> Self {
         let size = window.inner_size();
 
-        let wgpu_display =
-            WgpuDisplay::new(wgpu_handle, window.clone(), size.width, size.height).await;
+        let surface_presenter =
+            SurfacePresenter::new(wgpu_handle, window.clone(), size.width, size.height).await;
 
         Self {
             id,
             window,
-            wgpu_display,
+            surface_presenter,
         }
     }
 
@@ -43,21 +43,21 @@ impl Display {
     }
 
     pub fn resize_surface(&mut self, size: PhysicalSize<u32>) {
-        self.wgpu_display.resize(size.width, size.height);
+        self.surface_presenter.resize(size.width, size.height);
     }
 
     pub fn set_source_texture(&mut self, texture_view: Option<&TextureView>) {
-        self.wgpu_display.set_source_texture(texture_view);
+        self.surface_presenter.set_source_texture(texture_view);
     }
 
     pub(crate) fn render(&mut self) {
-        match self.wgpu_display.render() {
+        match self.surface_presenter.present() {
             Ok(()) => {}
             Err(nannou::wgpu::SurfaceError::Lost) => {
                 log::error!("Surface error: display surface texture lost!");
 
                 let size = self.window.inner_size();
-                self.wgpu_display.reconfigure(size.width, size.height);
+                self.surface_presenter.reconfigure(size.width, size.height);
             }
             Err(nannou::wgpu::SurfaceError::OutOfMemory) => {
                 log::error!("Surface error: out of memory!");
