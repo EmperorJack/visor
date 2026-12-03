@@ -12,7 +12,7 @@ extension!(
     visor_plugin_math,
     ops = [op_draw_noise],
     esm_entry_point = "ext:visor_plugin_math/src/math-plugin.ts",
-    esm = ["src/ops.ts", "src/math-plugin.ts"]
+    esm = ["src/ops.ts", "src/vector.ts", "src/math-plugin.ts"]
 );
 
 impl Plugin for MathPlugin {

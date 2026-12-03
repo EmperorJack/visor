@@ -1,4 +1,5 @@
 import ops from "./ops.ts";
+import "./vector.ts";
 
 const { op_draw_noise } = ops;
 
@@ -27,7 +28,7 @@ function map(
   start1: number,
   stop1: number,
   start2: number,
-  stop2: number
+  stop2: number,
 ) {
   return start2 + (stop2 - start2) * ((value - start1) / (stop1 - start1));
 }
