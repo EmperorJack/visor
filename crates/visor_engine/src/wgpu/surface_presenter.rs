@@ -3,6 +3,7 @@ use objc::{msg_send, runtime::Object, sel, sel_impl};
 
 use std::sync::Arc;
 
+use anyhow::{Context, Result, bail};
 use tao::rwh_06;
 
 use crate::wgpu::handle::WgpuHandle;
@@ -18,24 +19,24 @@ pub struct SurfacePresenter {
 }
 
 impl SurfacePresenter {
-    pub async fn new<W>(wgpu: Arc<WgpuHandle>, window: W, width: u32, height: u32) -> Self
+    pub async fn new<W>(wgpu: Arc<WgpuHandle>, window: W, width: u32, height: u32) -> Result<Self>
     where
         W: rwh_06::HasWindowHandle + rwh_06::HasDisplayHandle + Send + Sync + 'static,
     {
         #[cfg(target_os = "macos")]
         let ns_view: *mut Object = match window
             .window_handle()
-            .expect("Unexpected: could not get macOS window handle")
+            .context("Could not get macOS window handle")?
             .as_raw()
         {
             rwh_06::RawWindowHandle::AppKit(handle) => handle.ns_view.as_ptr() as *mut Object,
-            _ => panic!("Unexpected: expected a macOS AppKit window handle"),
+            _ => bail!("Expected a macOS AppKit window handle"),
         };
 
         let surface = wgpu
             .instance
             .create_surface(window)
-            .expect("Unexpeced: could not create wgpu surface");
+            .context("Could not create GPU surface")?;
 
         let adapter = wgpu
             .instance
@@ -45,7 +46,7 @@ impl SurfacePresenter {
                 force_fallback_adapter: false,
             })
             .await
-            .expect("Unexpected: could not request wgpu adapter");
+            .context("Could not find a GPU adapter compatible with the surface")?;
 
         let surface_capabilities = surface.get_capabilities(&adapter);
 
@@ -54,7 +55,8 @@ impl SurfacePresenter {
             .iter()
             .copied()
             .find(|f| f.is_srgb())
-            .unwrap_or(surface_capabilities.formats[0]);
+            .or_else(|| surface_capabilities.formats.first().copied())
+            .context("GPU surface has no supported texture formats")?;
 
         let alpha_mode = if surface_capabilities
             .alpha_modes
@@ -62,8 +64,34 @@ impl SurfacePresenter {
         {
             nannou::wgpu::CompositeAlphaMode::PostMultiplied
         } else {
-            surface_capabilities.alpha_modes[0]
+            surface_capabilities
+                .alpha_modes
+                .first()
+                .copied()
+                .context("GPU surface has no supported alpha modes")?
         };
+
+        if !surface_capabilities
+            .usages
+            .contains(nannou::wgpu::TextureUsages::RENDER_ATTACHMENT)
+        {
+            bail!("GPU surface does not support rendering attachments");
+        }
+
+        if !surface_capabilities
+            .present_modes
+            .contains(&nannou::wgpu::PresentMode::Fifo)
+        {
+            bail!("GPU surface does not support FIFO presentation");
+        }
+
+        let max_surface_dimension = wgpu.device.limits().max_texture_dimension_2d;
+
+        if width > max_surface_dimension || height > max_surface_dimension {
+            bail!(
+                "GPU surface size {width}x{height} exceed the device limit of {max_surface_dimension} per dimension"
+            );
+        }
 
         let surface_config = nannou::wgpu::SurfaceConfiguration {
             usage: nannou::wgpu::TextureUsages::RENDER_ATTACHMENT,
@@ -84,14 +112,14 @@ impl SurfacePresenter {
         #[cfg(target_os = "macos")]
         Self::set_layer_color_space_raw(ns_view);
 
-        Self {
+        Ok(Self {
             surface,
             surface_format,
             surface_config,
             source_texture_reshaper: None,
             source_texture_id: None,
             wgpu_handle: wgpu,
-        }
+        })
     }
 
     #[cfg(target_os = "macos")]

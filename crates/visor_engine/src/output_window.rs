@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use anyhow::{Context, Result};
 use nannou::wgpu::TextureView;
 use tao::{dpi::PhysicalSize, window::Window};
 use uuid::Uuid;
@@ -21,17 +22,19 @@ impl OutputWindow {
         wgpu_handle: Arc<WgpuHandle>,
         id: OutputWindowId,
         window: Arc<Window>,
-    ) -> Self {
+    ) -> Result<Self> {
         let size = window.inner_size();
 
         let surface_presenter =
-            SurfacePresenter::new(wgpu_handle, window.clone(), size.width, size.height).await;
+            SurfacePresenter::new(wgpu_handle, window.clone(), size.width, size.height)
+                .await
+                .context("Could not create surface presenter")?;
 
-        Self {
+        Ok(Self {
             id,
             window,
             surface_presenter,
-        }
+        })
     }
 
     pub fn id(&self) -> &OutputWindowId {

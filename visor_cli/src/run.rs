@@ -106,7 +106,7 @@ pub(crate) fn run_sketch(args: RunArgs, plugins: Option<Vec<PathBuf>>) -> Result
         .expect("Unexpected: could not build output window");
 
     let output_window_id = *OutputWindowBuilder::new(Arc::new(window))
-        .build(&mut engine)
+        .build(&mut engine)?
         .id();
 
     engine
