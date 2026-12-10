@@ -40,7 +40,13 @@ impl State {
                             midi_mapping.note_off(channel, key.into(), vel.into());
                         }
                         MidiMessage::NoteOn { key, vel } => {
-                            midi_mapping.note_on(channel, key.into(), vel.into());
+                            let velocity: u8 = vel.into();
+
+                            if velocity == 0 {
+                                midi_mapping.note_off(channel, key.into(), velocity);
+                            } else {
+                                midi_mapping.note_on(channel, key.into(), velocity);
+                            }
                         }
                         MidiMessage::Controller { controller, value } => {
                             midi_mapping.controller_changed(
