@@ -1,7 +1,10 @@
 use std::path::PathBuf;
 
 use anyhow::Result;
-use tokio::sync::{mpsc, oneshot};
+use tokio::{
+    runtime::Handle,
+    sync::{mpsc, oneshot},
+};
 
 use crate::{
     engine::Engine,
@@ -30,6 +33,7 @@ pub(crate) struct SketchWorker {
     file_path: PathBuf,
     task_receiver: mpsc::Receiver<SketchWorkerTask>,
     tokio_runtime: tokio::runtime::Runtime,
+    engine_runtime_handle: Handle,
     runtime: Option<SketchRuntime>,
     request_compile: bool,
     request_setup: bool,
@@ -42,6 +46,7 @@ impl SketchWorker {
         id: SketchId,
         file_path: PathBuf,
         task_receiver: mpsc::Receiver<SketchWorkerTask>,
+        engine_runtime_handle: Handle,
     ) -> Self {
         let tokio_runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -53,6 +58,7 @@ impl SketchWorker {
             file_path,
             task_receiver,
             tokio_runtime,
+            engine_runtime_handle,
             runtime: None,
             request_compile: true,
             request_setup: true,
@@ -104,6 +110,7 @@ impl SketchWorker {
 
             let mut runtime = SketchRuntime::new(
                 self.tokio_runtime.handle().clone(),
+                self.engine_runtime_handle.clone(),
                 Engine::plugin_extensions(),
             );
 

@@ -61,6 +61,14 @@ impl Engine {
                 (Some(runtime), runtime_handle)
             });
 
+        assert!(
+            matches!(
+                runtime_handle.runtime_flavor(),
+                tokio::runtime::RuntimeFlavor::MultiThread
+            ),
+            "A multi-thread Tokio runtime is required to run Visor"
+        );
+
         let compiled_plugins: Vec<LoadedPlugin> =
             plugins.into_iter().map(LoadedPlugin::Compiled).collect();
 

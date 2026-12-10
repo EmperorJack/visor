@@ -36,9 +36,10 @@ impl Sketch {
 
         {
             let file_path = file_path.clone();
+            let runtime_handle = runtime_handle.clone();
 
             std::thread::spawn(move || {
-                SketchWorker::new(id, file_path, worker_task_receiver).run();
+                SketchWorker::new(id, file_path, worker_task_receiver, runtime_handle).run();
             });
         }
 
