@@ -448,7 +448,7 @@ fn create_input_connection(name: String) -> Result<InputConnection> {
                             }
                         };
 
-                        eprintln!("Could not enqueue MIDI input message: {error_message}");
+                        log::error!("Could not enqueue MIDI input message: {error_message}");
                     };
                 }
             },

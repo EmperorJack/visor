@@ -57,18 +57,18 @@ impl OutputWindow {
         match self.surface_presenter.present() {
             Ok(()) => {}
             Err(nannou::wgpu::SurfaceError::Lost) => {
-                log::error!("Surface error: output window surface texture lost!");
+                log::warn!("Surface error: output window surface texture lost");
 
                 let size = self.window.inner_size();
                 self.surface_presenter.reconfigure(size.width, size.height);
             }
             Err(nannou::wgpu::SurfaceError::OutOfMemory) => {
-                log::error!("Surface error: out of memory!");
+                log::error!("Surface error: out of memory");
 
-                panic!("Surface error: out of memory!")
+                panic!("Surface error: out of memory")
             }
-            Err(e) => {
-                log::error!("Surface error: {:?}", e);
+            Err(error) => {
+                log::error!("Surface error: {error:#}");
             }
         }
     }

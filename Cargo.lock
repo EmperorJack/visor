@@ -5277,6 +5277,7 @@ dependencies = [
  "anyhow",
  "deno_core",
  "deno_error",
+ "log",
  "midir",
  "midly",
  "serde",

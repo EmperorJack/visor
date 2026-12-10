@@ -218,7 +218,7 @@ pub(crate) fn run_sketch(args: RunArgs, plugins: Option<Vec<PathBuf>>) -> Result
                     if let Some(error) = sketch.compile_error() {
                         log::error!("{}", error);
                     } else {
-                        log::info!("Sketch compiled successfully!");
+                        log::info!("Sketch compiled successfully");
                     }
 
                     just_recompiled = false;
