@@ -432,9 +432,18 @@ fn create_input_connection(name: String) -> Result<InputConnection> {
                 let event = LiveEvent::parse(event).ok();
 
                 if let Some(LiveEvent::Midi { channel, message }) = event {
-                    message_sender
-                        .try_send((channel.into(), message))
-                        .expect("Unexpected: could not send to midi message channel");
+                    if let Err(error) = message_sender.try_send((channel.into(), message)) {
+                        let error_message = match error {
+                            mpsc::error::TrySendError::Full(_) => {
+                                "MIDI input message queue is full"
+                            }
+                            mpsc::error::TrySendError::Closed(_) => {
+                                "MIDI input message queue is closed"
+                            }
+                        };
+
+                        eprintln!("Could not enqueue MIDI input message: {error_message}");
+                    };
                 }
             },
             message_sender,
@@ -444,6 +453,13 @@ fn create_input_connection(name: String) -> Result<InputConnection> {
     Ok(InputConnection {
         connection: Mutex::new(connection),
         message_receiver,
+    })
+}
+
+fn enqueue_midi_event(event_sender: &mpsc::Sender<Event>, event: Event) -> Result<(), JsErrorBox> {
+    event_sender.try_send(event).map_err(|error| match error {
+        mpsc::error::TrySendError::Full(_) => JsErrorBox::generic("MIDI event queue is full"),
+        mpsc::error::TrySendError::Closed(_) => JsErrorBox::generic("MIDI event queue is closed"),
     })
 }
 
@@ -483,11 +499,10 @@ fn op_midi_connect_input_device(
         .map_err(|error| JsErrorBox::generic(error.to_string()))?;
 
     let event_sender = state.sketch_store().get::<mpsc::Sender<Event>>();
-    event_sender
-        .try_send(Event::AddInputConnection(name, input_connection))
-        .expect("Unexpected: could not send midi plugin event");
-
-    Ok(())
+    enqueue_midi_event(
+        event_sender,
+        Event::AddInputConnection(name, input_connection),
+    )
 }
 
 #[op2(fast)]
@@ -509,17 +524,11 @@ fn op_midi_disconnect_input_device(
     }
 
     let event_sender = state.sketch_store().get::<mpsc::Sender<Event>>();
-    event_sender
-        .try_send(Event::RemoveInputConnection(name))
-        .expect("Unexpected: could not send midi plugin event");
-
-    Ok(())
+    enqueue_midi_event(event_sender, Event::RemoveInputConnection(name))
 }
 
 #[op2(fast)]
 fn op_midi_load_mapping(state: &mut OpState, #[string] path: String) -> Result<(), JsErrorBox> {
-    let sketch_state = state.sketch_store_mut().get_mut::<SketchState>();
-
     let path: PathBuf = path
         .parse()
         .map_err(|_| JsErrorBox::generic("Could not parse path"))?;
@@ -527,15 +536,16 @@ fn op_midi_load_mapping(state: &mut OpState, #[string] path: String) -> Result<(
     let midi_mapping =
         load_midi_mapping(path).map_err(|error| JsErrorBox::generic(error.to_string()))?;
 
-    sketch_state.state_snapshot = Arc::new(StateSnapshot {
-        input_connections: sketch_state.state_snapshot.input_connections.clone(),
-        variables: Some(midi_mapping.variables().clone()),
-    });
+    let variables = midi_mapping.variables().clone();
 
     let event_sender = state.sketch_store().get::<mpsc::Sender<Event>>();
-    event_sender
-        .try_send(Event::LoadMapping(Box::new(midi_mapping)))
-        .expect("Unexpected: could not send midi plugin event");
+    enqueue_midi_event(event_sender, Event::LoadMapping(Box::new(midi_mapping)))?;
+
+    let sketch_state = state.sketch_store_mut().get_mut::<SketchState>();
+    sketch_state.state_snapshot = Arc::new(StateSnapshot {
+        input_connections: sketch_state.state_snapshot.input_connections.clone(),
+        variables: Some(variables),
+    });
 
     Ok(())
 }
@@ -543,11 +553,7 @@ fn op_midi_load_mapping(state: &mut OpState, #[string] path: String) -> Result<(
 #[op2(fast)]
 fn op_midi_clear_mapping(state: &mut OpState) -> Result<(), JsErrorBox> {
     let event_sender = state.sketch_store().get::<mpsc::Sender<Event>>();
-    event_sender
-        .try_send(Event::ClearMapping)
-        .expect("Unexpected: could not send midi plugin event");
-
-    Ok(())
+    enqueue_midi_event(event_sender, Event::ClearMapping)
 }
 
 #[op2(fast)]
