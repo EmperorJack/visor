@@ -551,6 +551,8 @@ pub(crate) type FullscreenShaderCommandMap = HashMap<ShapeId, FullscreenShaderId
 
 impl SketchState {
     pub(crate) fn start_drawing_fullscreen_shader(&mut self, shader_id: FullscreenShaderId) {
+        self.next_shape_id.0 += 1;
+
         self.fullscreen_shader_command_map
             .insert(self.next_shape_id, shader_id);
 
