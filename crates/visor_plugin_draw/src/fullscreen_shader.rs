@@ -406,13 +406,19 @@ impl FullscreenShader {
                     ));
                 }
 
-                for i in 0..matrix.length() {
+                let column_stride = if rows == 2 { 8 } else { 16 };
+
+                for index in 0..matrix.length() {
                     let value = matrix
-                        .get_index(scope, i)
+                        .get_index(scope, index)
                         .expect("Unexpected: could not get v8 item value from array")
                         .to_number(scope)
                         .expect("Unexpected: could not parse v8 value into number");
-                    let offset = start + (i as usize * 4);
+
+                    let column_index = index / rows;
+                    let row_index = index % rows;
+
+                    let offset = start + (column_index * column_stride + row_index * 4) as usize;
 
                     let value = value.value() as f32;
                     self.uniforms_buffer[offset..offset + 4].copy_from_slice(&value.to_ne_bytes());
