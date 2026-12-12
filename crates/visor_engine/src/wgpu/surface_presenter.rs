@@ -38,17 +38,11 @@ impl SurfacePresenter {
             .create_surface(window)
             .context("Could not create GPU surface")?;
 
-        let adapter = wgpu
-            .instance
-            .request_adapter(&nannou::wgpu::RequestAdapterOptions {
-                power_preference: nannou::wgpu::PowerPreference::HighPerformance,
-                compatible_surface: Some(&surface),
-                force_fallback_adapter: false,
-            })
-            .await
-            .context("Could not find a GPU adapter compatible with the surface")?;
+        if !wgpu.adapter.is_surface_supported(&surface) {
+            bail!("GPU adapter is not compatible with the surface");
+        }
 
-        let surface_capabilities = surface.get_capabilities(&adapter);
+        let surface_capabilities = surface.get_capabilities(&wgpu.adapter);
 
         let surface_format = surface_capabilities
             .formats

@@ -105,7 +105,7 @@ impl Engine {
 
         let wgpu_instance = nannou::wgpu::Instance::default();
 
-        let (wgpu_device, wgpu_queue) = runtime_handle.block_on(async {
+        let wgpu_handle = runtime_handle.block_on(async {
             let adapter = wgpu_instance
                 .request_adapter(&nannou::wgpu::RequestAdapterOptions {
                     power_preference: nannou::wgpu::PowerPreference::HighPerformance,
@@ -115,7 +115,7 @@ impl Engine {
                 .await
                 .expect("Unexpected: could not request wgpu adapter");
 
-            adapter
+            let (device, queue) = adapter
                 .request_device(
                     &nannou::wgpu::DeviceDescriptor {
                         required_features: nannou::wgpu::Features::empty(),
@@ -125,13 +125,14 @@ impl Engine {
                     None,
                 )
                 .await
-                .expect("Unexpected: could not connect to wgpu device")
-        });
+                .expect("Unexpected: could not connect to wgpu device");
 
-        let wgpu_handle = Arc::new(WgpuHandle {
-            instance: wgpu_instance,
-            device: wgpu_device,
-            queue: wgpu_queue,
+            Arc::new(WgpuHandle {
+                instance: wgpu_instance,
+                adapter,
+                device,
+                queue,
+            })
         });
 
         let output_window_manager = OutputWindowManager::new();
