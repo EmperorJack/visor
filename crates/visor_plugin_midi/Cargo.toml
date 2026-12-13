@@ -15,7 +15,7 @@ deno_error.workspace = true
 log.workspace = true
 midir = "0.10.1"
 midly = "0.5"
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde = { version = "=1.0.220", features = ["derive"] }
+serde_json = "1.0.157"
 tokio = { workspace = true, features = ["sync"] }
 visor_engine.workspace = true
