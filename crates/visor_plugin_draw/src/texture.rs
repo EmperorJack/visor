@@ -94,9 +94,9 @@ pub(crate) fn op_draw_texture_load(
     state: &mut OpState,
     #[string] path: String,
 ) -> Result<u32, JsErrorBox> {
-    let state = state.sketch_store_mut().get_mut::<SketchState>();
+    let path = build_path(state.sketch_store().file_path(), path.into());
 
-    let path = build_path(&state.file_path, path.into());
+    let state = state.sketch_store_mut().get_mut::<SketchState>();
 
     state
         .load_texture(path)

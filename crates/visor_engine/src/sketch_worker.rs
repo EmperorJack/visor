@@ -104,6 +104,8 @@ impl SketchWorker {
     }
 
     fn update(&mut self, mut store: SketchStore) -> SketchStore {
+        store.set_file_path(&self.file_path);
+
         if self.request_compile {
             // Drop the current runtime if there is one
             self.runtime = None;

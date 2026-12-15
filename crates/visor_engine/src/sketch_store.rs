@@ -1,14 +1,26 @@
 use std::{
     any::{Any, TypeId},
     collections::BTreeMap,
+    path::{Path, PathBuf},
 };
 
 #[derive(Debug, Default)]
 pub struct SketchStore {
+    file_path: PathBuf,
     data: BTreeMap<TypeId, Box<dyn Any + Send + Sync>>,
 }
 
 impl SketchStore {
+    pub fn file_path(&self) -> &Path {
+        &self.file_path
+    }
+
+    pub(crate) fn set_file_path(&mut self, file_path: &Path) {
+        if self.file_path != file_path {
+            self.file_path = file_path.to_path_buf();
+        }
+    }
+
     pub fn get<T: Send + Sync + 'static>(&self) -> &T {
         let type_id = TypeId::of::<T>();
 

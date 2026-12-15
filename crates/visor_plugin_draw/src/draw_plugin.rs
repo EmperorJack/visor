@@ -1,4 +1,4 @@
-use std::{collections::HashMap, hash::Hash, path::PathBuf, sync::Arc};
+use std::{collections::HashMap, hash::Hash, sync::Arc};
 
 use bevy_math::{
     Vec2,
@@ -45,7 +45,6 @@ pub(crate) struct SketchState {
     pub(crate) texture_map: HashMap<TextureId, nannou::wgpu::Texture>,
     pub(crate) fullscreen_shader_command_map: FullscreenShaderCommandMap,
     pub(crate) fullscreen_shader_map: HashMap<FullscreenShaderId, FullscreenShader>,
-    pub(crate) file_path: Arc<PathBuf>,
     pub(crate) width: u32,
     pub(crate) height: u32,
     pub(crate) wgpu_handle: Arc<WgpuHandle>,
@@ -480,7 +479,6 @@ impl Plugin for DrawPlugin {
             texture_map: Default::default(),
             fullscreen_shader_command_map: Default::default(),
             fullscreen_shader_map: Default::default(),
-            file_path: Default::default(),
             width,
             height,
             wgpu_handle: engine.wgpu_handle().clone(),
@@ -500,21 +498,7 @@ impl Plugin for DrawPlugin {
                 .get_mut(&sketch_id)
                 .expect("Unexpected: could not find sketch");
 
-            let updated_file_path = {
-                let sketch_state = sketch.sketch_store().get::<SketchState>();
-
-                if sketch_state.file_path.as_ref() != sketch.file_path() {
-                    Some(Arc::new(sketch.file_path().clone()))
-                } else {
-                    None
-                }
-            };
-
             let sketch_state = sketch.sketch_store_mut().get_mut::<SketchState>();
-
-            if let Some(file_path) = updated_file_path {
-                sketch_state.file_path = file_path;
-            }
 
             if sketch_state.width == width && sketch_state.height == height {
                 continue;
