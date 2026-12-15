@@ -149,32 +149,54 @@ impl SurfacePresenter {
         self.source_texture_id = texture_view_id;
     }
 
-    pub fn present(&self) -> Result<(), nannou::wgpu::SurfaceError> {
+    pub fn present(&self) {
         if self.surface_config.width == 0 || self.surface_config.height == 0 {
-            return Ok(());
+            return;
         }
 
-        if let Some(source_texture_reshaper) = &self.source_texture_reshaper {
-            return self.surface.get_current_texture().map(|surface_texture| {
-                let mut encoder = self.wgpu_handle.device.create_command_encoder(
-                    &nannou::wgpu::CommandEncoderDescriptor {
-                        label: Some("Surface presentation encoder"),
-                    },
-                );
-
-                let surface_texture_view = surface_texture
-                    .texture
-                    .create_view(&nannou::wgpu::TextureViewDescriptor::default());
-
-                source_texture_reshaper.encode_render_pass(&surface_texture_view, &mut encoder);
-
-                self.wgpu_handle.queue.submit(Some(encoder.finish()));
-
-                surface_texture.present();
-            });
+        let Some(source_texture_reshaper) = &self.source_texture_reshaper else {
+            return;
         };
 
-        Ok(())
+        let surface_texture = match self.surface.get_current_texture() {
+            Ok(surface_texture) => surface_texture,
+            Err(
+                error @ (nannou::wgpu::SurfaceError::Lost | nannou::wgpu::SurfaceError::Outdated),
+            ) => {
+                log::debug!("Reconfiguring display surface: {error}");
+
+                self.surface
+                    .configure(&self.wgpu_handle.device, &self.surface_config);
+
+                return;
+            }
+            Err(nannou::wgpu::SurfaceError::Timeout) => {
+                log::debug!("Surface acquisition timed out, skipping frame");
+
+                return;
+            }
+            Err(nannou::wgpu::SurfaceError::OutOfMemory) => {
+                log::error!("Surface error: out of memory");
+
+                panic!("Surface error: out of memory");
+            }
+        };
+
+        let mut encoder = self.wgpu_handle.device.create_command_encoder(
+            &nannou::wgpu::CommandEncoderDescriptor {
+                label: Some("Surface presentation encoder"),
+            },
+        );
+
+        let surface_texture_view = surface_texture
+            .texture
+            .create_view(&nannou::wgpu::TextureViewDescriptor::default());
+
+        source_texture_reshaper.encode_render_pass(&surface_texture_view, &mut encoder);
+
+        self.wgpu_handle.queue.submit(Some(encoder.finish()));
+
+        surface_texture.present();
     }
 
     pub fn resize(&mut self, width: u32, height: u32) {
@@ -185,7 +207,7 @@ impl SurfacePresenter {
         self.reconfigure(width, height);
     }
 
-    pub(crate) fn reconfigure(&mut self, width: u32, height: u32) {
+    fn reconfigure(&mut self, width: u32, height: u32) {
         self.surface_config.width = width;
         self.surface_config.height = height;
 
